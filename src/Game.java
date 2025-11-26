@@ -11,11 +11,13 @@ import javax.swing.JPanel;
 
 public class Game extends JFrame implements Runnable, KeyListener {
 
-    public int playerX = 40;
-    public int playerY = 40;
+    private static final int BASE_SPEED = 150;
+    private static final boolean RUNNING = true;
+    public double playerX = 40;
+    public double playerY = 40;
 
-    public int velX = 0;
-    public int velY = 0;
+    public double velX = 0;
+    public double velY = 0;
 
     TelaDeJogo tela;
     Thread gameThread;
@@ -37,34 +39,52 @@ public class Game extends JFrame implements Runnable, KeyListener {
         gameThread.start();
     }
 
-    public static void main(String[] args) {
-        new Game();
-    }
-
     @Override
     public void run() {
         this.requestFocus();
 
-        while (true) {
-            update();
+        long lastTime = System.nanoTime();
+
+        // Variável para converter nanossegundos para segundos (matemática simples)
+        final double nsPerSecond = 1_000_000_000.0;
+
+        while (RUNNING) {
+            // 2. Pega o tempo AGORA, no início do frame
+            long now = System.nanoTime();
+
+            // 3. Calcula a diferença (Delta) em Nanossegundos
+            long nanoDelta = now - lastTime;
+
+            // 4. Atualiza o lastTime para o próximo ciclo
+            lastTime = now;
+
+            // 5. Converte para Segundos (Double) para usar na física
+            // Ex: Se o jogo rodou a 60FPS, dt será aprox 0.016
+            double dt = nanoDelta / nsPerSecond;
+
+            update(dt);
             tela.repaint();// "atualizando"
-            try {
-                Thread.sleep(16); // tempo de espera para atualizar so frames
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
         }
     }
 
-    public void update() { // movendo o player
-        int proximoX = playerX + velX;
-        int proximoY = playerY + velY;
+    public void update(Double deltaTime) {// basicamente toda a logaica ta aqui, gira em torno do player
+        double pixelMovimentoX = (velX * deltaTime);
+        double pixelMovimentoY = (velY * deltaTime);
 
-        if (!colidiu(proximoX, proximoY)) {
-            playerX += velX;
-            playerY += velY;
+        int proximoX = (int) (playerX + pixelMovimentoX);
+        int proximoY = (int) (playerY + pixelMovimentoY);
+
+        int atualX = (int) playerY;
+        int atualY = (int) playerX;
+
+        if (!colidiu(proximoX, (int) playerY)) {
+            playerX += pixelMovimentoX; // Atualiza a posição real (Double)
         }
 
+        // Se NÃO colidir na nova posição Y, permitimos o movimento
+        if (!colidiu((int) playerX, proximoY)) {
+            playerY += pixelMovimentoY; // Atualiza a posição real (Double)
+        }
     }
 
     public boolean colidiu(int nextX, int nextY) {
@@ -102,19 +122,19 @@ public class Game extends JFrame implements Runnable, KeyListener {
         int code = e.getKeyCode();
 
         if (code == KeyEvent.VK_RIGHT) {
-            velX = 2; // Positivo anda para direita
+            velX = BASE_SPEED; // Positivo anda para direita
             velY = 0;
         }
         if (code == KeyEvent.VK_LEFT) {
-            velX = -2; // Negativo anda para esquerda
+            velX = -BASE_SPEED; // Negativo anda para esquerda
             velY = 0;
         }
         if (code == KeyEvent.VK_UP) {
-            velY = -2; // Negativo sobe!
+            velY = -BASE_SPEED; // Negativo sobe!
             velX = 0;
         }
         if (code == KeyEvent.VK_DOWN) {
-            velY = 2; // Positivo desce
+            velY = BASE_SPEED; // Positivo desce
             velX = 0;
         }
     }
@@ -176,7 +196,7 @@ class TelaDeJogo extends JPanel {
 
         g.setColor(Color.YELLOW);
 
-        g.fillOval(game.playerX, game.playerY, 30, 30);
+        g.fillOval((int) game.playerX, (int) game.playerY, 30, 30);
 
         g.setColor(Color.WHITE);
         g.drawString("Posicao x: " + game.playerX, 10, 20);
